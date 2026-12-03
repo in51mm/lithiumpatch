@@ -26,17 +26,38 @@ func init() {
 					}
 				`),
 				FixIndent("\n"+`
-					function applyRuHyph(on) {
+								function applyRuHyph(on) {
 						if (!document.body) return;
 						var w = document.createTreeWalker(document.body, 4, null, false), n;
+						var v = 'аеёиоуыэюяАЕЁИОУЫЭЮЯ';
+						var c = 'бвгджзклмнпрстфхцчшщБВГДЖЗКЛМНПРСТФХЦЧШЩ';
+						var s = 'йьъЙЬЪ';
 						while ((n = w.nextNode())) {
 							if (on) {
-								n.nodeValue = n.nodeValue.replace(/([аеёиоуыэюяАЕЁИОУЫЭЮЯ])([бвгджзклмнпрстфхцчшщБВГДЖЗКЛМНПРСТФХЦЧШЩ][аеёиоуыэюяАЕЁИОУЫЭЮЯ])/g, '$1\u00AD$2');
+								n.nodeValue = n.nodeValue.replace(/[а-яёА-ЯЁ]{4,}/g, function(word) {
+									var res = '';
+									for (var i = 0; i < word.length; i++) {
+										res += word[i];
+										if (i < 1 || i >= word.length - 2) continue;
+										var a = word[i], b = word[i + 1];
+										if (s.indexOf(b) !== -1) continue;
+										if (v.indexOf(a) !== -1 && (c.indexOf(b) !== -1 || v.indexOf(b) !== -1)) {
+											if (i + 2 < word.length && c.indexOf(b) !== -1 && c.indexOf(word[i + 2]) !== -1) continue;
+											res += '\u00AD';
+										} else if (c.indexOf(a) !== -1 && c.indexOf(b) !== -1 && i > 0 && v.indexOf(word[i - 1]) !== -1) {
+											res += '\u00AD';
+										} else if (s.indexOf(a) !== -1 && (c.indexOf(b) !== -1 || v.indexOf(b) !== -1)) {
+											res += '\u00AD';
+										}
+									}
+									return res;
+								});
 							} else {
 								n.nodeValue = n.nodeValue.replace(/\u00AD/g, '');
 							}
 						}
 					}
+
 					function setHyphenation(hyp) {
 						hyphenation = hyp;
 						applyRuHyph(hyp);
