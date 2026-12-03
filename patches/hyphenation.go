@@ -30,6 +30,7 @@ func init() {
 				FixIndent("\n"+`
 					function setHyphenation(hyp) {
 						hyphenation = hyp;
+						applyRuHyphenation(hyp);
 						updateStyleElement();
 						reflowIfNecessary();
 					}
