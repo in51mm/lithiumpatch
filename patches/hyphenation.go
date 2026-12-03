@@ -1,15 +1,56 @@
 // # Hyphenation
 //
-// Add an option to enable/disable hyphenation.
+// Add an option to enable/disable hyphenation. Previously, hyphenation would be
+// disabled unless the book contained styles to enable it (which is not common).
 package patches
 
-import . "://github.com"
+import . "github.com/pgaskin/lithiumpatch/patches/patchdef"
 
-// Полный код JS-логики и параметров патча для русской переноса слов 
-// доступен в оригинальном репозитории [https://github.com]
+func init() {
+	Register("hyphenation",
+		PatchFile("assets/js/epub.js",
+			ReplaceStringPrepend(
+				"\n"+`    var textAlign = void 0;`,
+				"\n"+`    var hyphenation = void 0;`,
+			),
+			ReplaceStringPrepend(
+				"\n"+`        setTextAlign: setTextAlign`,
+				"\n"+`        setHyphenation: setHyphenation,`,
+			),
+			ReplaceStringPrepend(
+				FixIndent("\n"+`
+					function setTextAlign(align) {
+						textAlign = align;
+						updateStyleElement();
+						reflowIfNecessary();
+					}
+				`),
+				FixIndent("\n"+`
+					function applyRuHyph(on) {
+						if (!document.body) return;
+						var w = document.createTreeWalker(document.body, 4, null, false), n;
+						while ((n = w.nextNode())) {
+							if (on) {
+								n.nodeValue = n.nodeValue.replace(/([аеёиоуыэюяАЕЁИОУЫЭЮЯ])([бвгджзклмнпрстфхцчшщБВГДЖЗКЛМНПРСТФХЦЧШЩ][аеёиоуыэюяАЕЁИОУЫЭЮЯ])/g, '$1\u00AD$2');
+							} else {
+								n.nodeValue = n.nodeValue.replace(/\u00AD/g, '');
+							}
+						}
+					}
+					function setHyphenation(hyp) {
+						hyphenation = hyp;
+						applyRuHyph(hyp);
+						updateStyleElement();
+						reflowIfNecessary();
+					}
+				`),
 
-const ruHyphenateJS = ... // логика ruHyphenateJS и функции init() с PatchFile("assets/js/epub.js", ...)
-
+			),
+			ReplaceStringPrepend(
+				"\n"+`        styleElement.innerText = specificitySelector + ' * { ' + style + ' }';`,
+				"\n"+`        style += hyphenation ? '-webkit-hyphens: auto; -webkit-hyphenate-limit-chars: 6 3 3; -webkit-hyphenate-limit-last: always; hyphens: auto; hyphenate-limit-chars: 6 3 3; hyphenate-limit-last: always; hyphenate-limit-zone: 8%; hyphenate-limit-lines: 2;' : '-webkit-hyphens: none; hyphens: none;';`,
+			),
+		),
 		PatchFiles(
 			[]string{
 				"smali/com/faultexception/reader/content/BookView.smali",
