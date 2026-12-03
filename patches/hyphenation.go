@@ -9,8 +9,6 @@ import . "github.com/pgaskin/lithiumpatch/patches/patchdef"
 func init() {
 	Register("hyphenation",
 		PatchFile("assets/js/epub.js",
-			ReplaceStringPrepend("", `var ruHyphenateText=(function(){var v='аеёиоуыэюяАЕЁИОУЫЭЮЯ',c='бвгджзклмнпрстфхцчшщБВГДЖЗКЛМНПРСТФХЦЧШЩ',s='йьъЙЬЪ';function isV(x){return v.indexOf(x)!==-1}function isC(x){return c.indexOf(x)!==-1}function isS(x){return s.indexOf(x)!==-1}function hasV(w){for(var i=0;i<w.length;i++)if(isV(w[i]))return true;return false}function hyph(w){if(w.length<4)return w;var r='';for(var i=0;i<w.length;i++){r+=w[i];if(i<1||i>=w.length-2)continue;if(!hasV(w.slice(0,i+1))||!hasV(w.slice(i+1)))continue;var a=w[i],b=w[i+1];if(isS(b))continue;if(isV(a)&&(isC(b)||isV(b))){if(i+2<w.length&&isC(b)&&isC(w[i+2]))continue;r+='\u00AD'}else if(isC(a)&&isC(b)){if(i>0&&isV(w[i-1]))r+='\u00AD'}else if(isS(a)&&(isC(b)||isV(b))){r+='\u00AD'}}return r}return function(t){return/[а-яёА-ЯЁ]/.test(t)?t.replace(/[а-яёА-ЯЁ]{4,}/g,hyph):t}})();function applyRuHyphenation(e){if(!document.body)return;var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null,false),n;while((n=w.nextNode())){var p=n.parentNode;if(p&&(p.nodeName==='SCRIPT'||p.nodeName==='STYLE'))continue;if(e&&n.nodeValue.indexOf('\u00AD')===-1)n.nodeValue=ruHyphenateText(n.nodeValue);else if(!e&&n.nodeValue.indexOf('\u00AD')!==-1)n.nodeValue=n.nodeValue.replace(/\u00AD/g,'')}}`+"\n"),
-
 			ReplaceStringPrepend(
 				"\n"+`    var textAlign = void 0;`,
 				"\n"+`    var hyphenation = void 0;`,
@@ -30,7 +28,6 @@ func init() {
 				FixIndent("\n"+`
 					function setHyphenation(hyp) {
 						hyphenation = hyp;
-						applyRuHyphenation(hyp);
 						updateStyleElement();
 						reflowIfNecessary();
 					}
